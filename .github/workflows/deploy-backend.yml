@@ -78,6 +78,7 @@ jobs:
         with:
           app-name: ${{ env.APP_SERVICE_NAME }}
           package: ./backend
+          startup-command: "python run.py"
           slot-name: production
           clean: true
 

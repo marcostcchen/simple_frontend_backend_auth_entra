@@ -101,7 +101,6 @@ jobs:
         with:
           app-name: ${{ env.APP_SERVICE_NAME }}
           package: ./frontend/deploy-package
-          startup-command: "python run.py"
           slot-name: production
           clean: true
 
