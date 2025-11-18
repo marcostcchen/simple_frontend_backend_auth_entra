@@ -308,7 +308,7 @@ async def require_role(claims: dict = Depends(get_token_claims)):
 ## Support
 
 For issues or questions:
-1. Check `FASTAPI_REFACTORING.md` for migration details
-2. Review `AUTHORIZATION_SETUP.md` for Azure AD configuration
-3. Check application logs for detailed error messages
-4. Use `/api/groups` endpoint to debug authorization issues
+1. Review `AUTHORIZATION_SETUP.md` for Azure AD configuration
+2. Check application logs for detailed error messages
+3. Use `/api/groups` endpoint to debug authorization issues
+4. Review the main `README.md` for setup instructions

@@ -39,7 +39,7 @@ Copy-Item -Path "server.js" -Destination "$deployFolder\server.js"
     "express": "^4.18.2"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   }
 }
 "@ | Out-File -FilePath "$deployFolder\package.json" -Encoding UTF8

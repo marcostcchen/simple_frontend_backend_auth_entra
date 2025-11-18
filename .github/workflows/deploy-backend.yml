@@ -78,7 +78,7 @@ jobs:
         with:
           app-name: ${{ env.APP_SERVICE_NAME }}
           package: ./backend
-          startup-command: "python run.py"
+          startup-command: "uvicorn main:app --host 0.0.0.0 --port 8000"
           slot-name: production
           clean: true
 
