@@ -8,6 +8,13 @@ This project demonstrates a full-stack application with **Microsoft Entra ID (Az
 - **Authorization**: Azure AD group-based access control
 - **Infrastructure**: Azure Bicep templates for automated deployment (`infra` folder)
 
+## 📚 Documentation
+
+- **[DEPLOYMENT.md](DEPLOYMENT.md)** - Complete deployment guide
+- **[SECURITY.md](SECURITY.md)** - Security features and best practices
+- **[infra/README.md](infra/README.md)** - Infrastructure as Code documentation
+- **[.github/copilot-instructions.md](.github/copilot-instructions.md)** - Detailed technical documentation
+
 ## 🚀 Quick Start
 
 ### Local Development
