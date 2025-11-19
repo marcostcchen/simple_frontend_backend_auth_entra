@@ -20,6 +20,9 @@ param appRegistrationClientId string
 
 @description('Azure AD App Registration Client Secret')
 @secure()
+// Note: This parameter is used by the deployment workflow to configure the secret post-deployment
+// It's not directly used in the template to avoid storing secrets in the deployment
+#disable-next-line no-unused-params
 param appRegistrationClientSecret string
 
 @description('Authorized Group ID for backend authorization')

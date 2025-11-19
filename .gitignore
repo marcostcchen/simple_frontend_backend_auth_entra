@@ -91,6 +91,11 @@ appsettings.json
 # Infrastructure parameters (contains secrets)
 infra/main.parameters.json
 
+# Generated ARM templates (from Bicep)
+infra/*.json
+!infra/*.parameters.json
+!infra/*.parameters.example.json
+
 # Deployment scripts output
 deployment-logs/
 *.zip
