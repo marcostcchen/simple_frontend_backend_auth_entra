@@ -1,0 +1,160 @@
+name: Deploy Infrastructure
+
+permissions:
+  id-token: write
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      resource_group:
+        description: 'Azure Resource Group name'
+        required: true
+        default: 'rg-auth-poc-dev'
+      location:
+        description: 'Azure region'
+        required: true
+        default: 'eastus'
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
+      tenant_id:
+        description: 'Azure AD Tenant ID'
+        required: true
+      app_registration_client_id:
+        description: 'App Registration Client ID'
+        required: true
+      authorized_group_id:
+        description: 'Authorized Group ID'
+        required: true
+
+jobs:
+  deploy-infrastructure:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    env:
+      RESOURCE_GROUP: ${{ github.event.inputs.resource_group }}
+      LOCATION: ${{ github.event.inputs.location }}
+      ENVIRONMENT: ${{ github.event.inputs.environment }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Create Resource Group
+        run: |
+          echo "Creating resource group: ${{ env.RESOURCE_GROUP }}"
+          az group create \
+            --name "${{ env.RESOURCE_GROUP }}" \
+            --location "${{ env.LOCATION }}" \
+            --output table
+
+      - name: Deploy Bicep Template
+        id: deploy
+        run: |
+          echo "Deploying infrastructure..."
+          az deployment group create \
+            --resource-group "${{ env.RESOURCE_GROUP }}" \
+            --template-file ./infra/main.bicep \
+            --parameters \
+              environment="${{ env.ENVIRONMENT }}" \
+              location="${{ env.LOCATION }}" \
+              tenantId="${{ github.event.inputs.tenant_id }}" \
+              appRegistrationClientId="${{ github.event.inputs.app_registration_client_id }}" \
+              appRegistrationClientSecret="${{ secrets.APP_REGISTRATION_CLIENT_SECRET }}" \
+              authorizedGroupId="${{ github.event.inputs.authorized_group_id }}" \
+            --output json > deployment-output.json
+          
+          # Extract outputs
+          echo "Extracting deployment outputs..."
+          cat deployment-output.json | jq -r '.properties.outputs'
+
+      - name: Get Deployment Outputs
+        id: outputs
+        run: |
+          # Extract key outputs for use in subsequent jobs
+          BACKEND_APP_NAME=$(cat deployment-output.json | jq -r '.properties.outputs.backendAppName.value')
+          CLIENT_APP_NAME=$(cat deployment-output.json | jq -r '.properties.outputs.clientFrontendAppName.value')
+          ADMIN_APP_NAME=$(cat deployment-output.json | jq -r '.properties.outputs.adminFrontendAppName.value')
+          
+          echo "BACKEND_APP_NAME=$BACKEND_APP_NAME" >> $GITHUB_OUTPUT
+          echo "CLIENT_APP_NAME=$CLIENT_APP_NAME" >> $GITHUB_OUTPUT
+          echo "ADMIN_APP_NAME=$ADMIN_APP_NAME" >> $GITHUB_OUTPUT
+          
+          echo "Backend App: $BACKEND_APP_NAME"
+          echo "Client App: $CLIENT_APP_NAME"
+          echo "Admin App: $ADMIN_APP_NAME"
+
+      - name: Configure App Service Secrets
+        run: |
+          echo "Configuring client secrets for Easy Auth..."
+          
+          # Backend
+          az webapp config appsettings set \
+            --resource-group "${{ env.RESOURCE_GROUP }}" \
+            --name "${{ steps.outputs.outputs.BACKEND_APP_NAME }}" \
+            --settings MICROSOFT_PROVIDER_AUTHENTICATION_SECRET="${{ secrets.APP_REGISTRATION_CLIENT_SECRET }}" \
+            --output table
+          
+          # Client Frontend
+          az webapp config appsettings set \
+            --resource-group "${{ env.RESOURCE_GROUP }}" \
+            --name "${{ steps.outputs.outputs.CLIENT_APP_NAME }}" \
+            --settings MICROSOFT_PROVIDER_AUTHENTICATION_SECRET="${{ secrets.APP_REGISTRATION_CLIENT_SECRET }}" \
+            --output table
+          
+          # Admin Frontend
+          az webapp config appsettings set \
+            --resource-group "${{ env.RESOURCE_GROUP }}" \
+            --name "${{ steps.outputs.outputs.ADMIN_APP_NAME }}" \
+            --settings MICROSOFT_PROVIDER_AUTHENTICATION_SECRET="${{ secrets.APP_REGISTRATION_CLIENT_SECRET }}" \
+            --output table
+
+      - name: Display Deployment Summary
+        run: |
+          echo "✅ Infrastructure deployment completed successfully!"
+          echo ""
+          echo "=== Deployment Details ==="
+          echo "Resource Group: ${{ env.RESOURCE_GROUP }}"
+          echo "Location: ${{ env.LOCATION }}"
+          echo "Environment: ${{ env.ENVIRONMENT }}"
+          echo ""
+          echo "=== App Services Created ==="
+          echo "Backend API: ${{ steps.outputs.outputs.BACKEND_APP_NAME }}"
+          echo "Client Frontend: ${{ steps.outputs.outputs.CLIENT_APP_NAME }}"
+          echo "Admin Frontend: ${{ steps.outputs.outputs.ADMIN_APP_NAME }}"
+          echo ""
+          echo "=== Next Steps ==="
+          echo "1. Update Azure AD App Registration redirect URIs:"
+          echo "   - https://${{ steps.outputs.outputs.CLIENT_APP_NAME }}.azurewebsites.net/.auth/login/aad/callback"
+          echo "   - https://${{ steps.outputs.outputs.ADMIN_APP_NAME }}.azurewebsites.net/.auth/login/aad/callback"
+          echo "   - https://${{ steps.outputs.outputs.BACKEND_APP_NAME }}.azurewebsites.net/.auth/login/aad/callback"
+          echo ""
+          echo "2. Deploy application code using:"
+          echo "   - Deploy Backend workflow"
+          echo "   - Deploy Client Frontend workflow"
+          echo "   - Deploy Admin Frontend workflow"
+          echo ""
+          echo "3. Access your applications:"
+          echo "   - Client: https://${{ steps.outputs.outputs.CLIENT_APP_NAME }}.azurewebsites.net"
+          echo "   - Admin: https://${{ steps.outputs.outputs.ADMIN_APP_NAME }}.azurewebsites.net"
+          echo "   - API: https://${{ steps.outputs.outputs.BACKEND_APP_NAME }}.azurewebsites.net/docs"
+
+      - name: Save outputs as artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: deployment-outputs
+          path: deployment-output.json

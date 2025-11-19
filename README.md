@@ -1,10 +1,12 @@
 # React + FastAPI with Azure AD Authentication
 
 This project demonstrates a full-stack application with **Microsoft Entra ID (Azure AD)** authentication and group-based authorization:
-- **Frontend**: React application with Express.js server (`frontend` folder)
+- **Client Frontend**: React application for end users (`frontend` folder)
+- **Admin Frontend**: React application for administrators (`frontend-admin` folder)
 - **Backend**: Python FastAPI with JWT token validation (`backend` folder)
 - **Authentication**: Azure App Service Easy Auth with Bearer token flow
 - **Authorization**: Azure AD group-based access control
+- **Infrastructure**: Azure Bicep templates for automated deployment (`infra` folder)
 
 ## 🚀 Quick Start
 
@@ -45,6 +47,8 @@ Visit `http://localhost:5000/docs` for interactive API documentation (Swagger UI
 
 #### Frontend (React)
 
+**Client Frontend** (for end users):
+
 1. Navigate to the frontend folder:
 ```bash
 cd frontend
@@ -65,16 +69,82 @@ npm install
 npm run dev
 ```
 
-Frontend will run on `http://localhost:3000`
+Client frontend will run on `http://localhost:3000`
+
+**Admin Frontend** (for administrators):
+
+1. Navigate to the admin frontend folder:
+```bash
+cd frontend-admin
+```
+
+2. Create a `.env` file:
+```bash
+cp .env.example .env
+```
+
+3. Install dependencies:
+```bash
+npm install
+```
+
+4. Start the development server:
+```bash
+npm run dev
+```
+
+Admin frontend will run on `http://localhost:3000`
+
+> **Note**: Both frontends use the same authentication mechanism and can use the same Azure AD App Registration. They are deployed as separate App Services for isolation and different UI experiences.
 
 ### 🌐 Azure Deployment
 
-#### Using GitHub Actions (Recommended)
+#### Using Infrastructure as Code (Recommended)
 
-This project includes automated deployment workflows:
+This project includes Azure Bicep templates for automated infrastructure deployment:
+
+**Step 1: Deploy Infrastructure**
+
+1. Navigate to the infrastructure folder:
+```bash
+cd infra
+```
+
+2. Copy and configure the parameters file:
+```bash
+cp main.parameters.example.json main.parameters.json
+# Edit main.parameters.json with your Azure AD settings
+```
+
+3. Run the deployment script:
+```bash
+./deploy.sh
+```
+
+Or use the GitHub Actions workflow:
+- Go to "Actions" tab → "Deploy Infrastructure"
+- Click "Run workflow"
+- Enter your configuration parameters
+- The workflow will create all Azure resources
+
+**Step 2: Deploy Application Code**
+
+After infrastructure is deployed, use GitHub Actions workflows to deploy code:
 
 1. **Backend Deployment**: `.github/workflows/deploy-backend.yml`
-2. **Frontend Deployment**: `.github/workflows/deploy-frontend.yml`
+2. **Client Frontend Deployment**: `.github/workflows/deploy-frontend.yml`
+3. **Admin Frontend Deployment**: `.github/workflows/deploy-admin-frontend.yml`
+
+See `infra/README.md` for detailed infrastructure documentation.
+
+#### Using GitHub Actions (Without IaC)
+
+This project also includes standalone deployment workflows:
+
+1. **Infrastructure**: `.github/workflows/deploy-infrastructure.yml`
+2. **Backend**: `.github/workflows/deploy-backend.yml`
+3. **Client Frontend**: `.github/workflows/deploy-frontend.yml`
+4. **Admin Frontend**: `.github/workflows/deploy-admin-frontend.yml`
 
 Both workflows use:
 - Manual trigger (`workflow_dispatch`)
@@ -148,6 +218,7 @@ This script will:
 - **ID Token vs Access Token**: This solution uses ID tokens from Azure Easy Auth, which contain user identity claims (email, name, groups)
 - **Token Validation**: Backend validates tokens server-side using Azure AD public keys
 - **Group-Based Authorization**: Access control based on Azure AD security group membership
+- **Multiple Frontends**: Both client and admin frontends use the same App Registration and authentication mechanism, demonstrating that multiple applications can share authentication configuration
 
 ## 🔧 Configuration
 
@@ -195,40 +266,58 @@ See `.github/copilot-instructions.md` for detailed setup instructions.
 simple_frontend_backend_auth_entra/
 ├── .github/
 │   ├── workflows/
-│   │   ├── deploy-backend.yml      # Backend deployment workflow
-│   │   └── deploy-frontend.yml     # Frontend deployment workflow
-│   └── copilot-instructions.md     # Detailed project documentation
+│   │   ├── deploy-infrastructure.yml    # Infrastructure deployment workflow
+│   │   ├── deploy-backend.yml           # Backend deployment workflow
+│   │   ├── deploy-frontend.yml          # Client frontend deployment workflow
+│   │   └── deploy-admin-frontend.yml    # Admin frontend deployment workflow
+│   └── copilot-instructions.md          # Detailed project documentation
+├── infra/
+│   ├── main.bicep                       # Azure Bicep template
+│   ├── main.parameters.example.json     # Parameters template
+│   ├── deploy.sh                        # Deployment script
+│   └── README.md                        # Infrastructure documentation
 ├── backend/
-│   ├── main.py                      # FastAPI entry point
-│   ├── requirements.txt             # Python dependencies
-│   ├── .env.example                 # Environment variable template
+│   ├── main.py                          # FastAPI entry point
+│   ├── requirements.txt                 # Python dependencies
+│   ├── .env.example                     # Environment variable template
 │   └── app/
-│       ├── config.py                # Settings management
-│       ├── routes/                  # API endpoints
-│       │   ├── health.py            # Public health check
-│       │   ├── auth.py              # User info endpoints
-│       │   └── protected.py         # Protected endpoints
+│       ├── config.py                    # Settings management
+│       ├── routes/                      # API endpoints
+│       │   ├── health.py                # Public health check
+│       │   ├── auth.py                  # User info endpoints
+│       │   └── protected.py             # Protected endpoints
 │       ├── security/
-│       │   └── dependencies.py      # Auth/authz dependencies
+│       │   └── dependencies.py          # Auth/authz dependencies
 │       ├── services/
-│       │   └── token_validator.py  # JWT validation logic
+│       │   └── token_validator.py       # JWT validation logic
 │       ├── models/
-│       │   └── schemas.py           # Pydantic models
+│       │   └── schemas.py               # Pydantic models
 │       └── middleware/
-│           └── error_handler.py     # Exception handling
+│           └── error_handler.py         # Exception handling
 ├── frontend/
 │   ├── src/
-│   │   ├── App.js                   # Main React component
-│   │   ├── App.css                  # Styles
-│   │   ├── index.js                 # Entry point
-│   │   └── index.css                # Global styles
+│   │   ├── App.js                       # Main React component
+│   │   ├── App.css                      # Styles
+│   │   ├── index.js                     # Entry point
+│   │   └── index.css                    # Global styles
 │   ├── public/
-│   ├── server.js                    # Express server for production
-│   ├── package.json                 # Node dependencies
-│   ├── .env.example                 # Environment variable template
-│   ├── deploy-final.ps1             # Deployment script
-│   └── README.md                    # Frontend documentation
-└── README.md                        # This file
+│   ├── server.js                        # Express server for production
+│   ├── package.json                     # Node dependencies
+│   ├── .env.example                     # Environment variable template
+│   ├── deploy-final.ps1                 # Deployment script
+│   └── README.md                        # Frontend documentation
+├── frontend-admin/
+│   ├── src/
+│   │   ├── App.js                       # Admin React component
+│   │   ├── App.css                      # Admin styles
+│   │   ├── index.js                     # Entry point
+│   │   └── index.css                    # Global styles
+│   ├── public/
+│   ├── server.js                        # Express server for production
+│   ├── package.json                     # Node dependencies
+│   ├── .env.example                     # Environment variable template
+│   └── README.md                        # Admin frontend documentation
+└── README.md                            # This file
 ```
 
 ## 💡 Key Features
@@ -237,6 +326,8 @@ simple_frontend_backend_auth_entra/
 - ✅ JWT token validation using Azure AD public keys
 - ✅ Group-based authorization with Azure AD security groups
 - ✅ Easy Auth integration for authentication
+- ✅ **Multiple frontend applications using same authentication**
+- ✅ **Infrastructure as Code with Azure Bicep**
 - ✅ CORS configured for cross-origin requests
 - ✅ Comprehensive error handling
 - ✅ Pydantic models for request/response validation
