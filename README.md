@@ -6,13 +6,14 @@ This project demonstrates a full-stack application with **Microsoft Entra ID (Az
 - **Backend**: Python FastAPI with JWT token validation (`backend` folder)
 - **Authentication**: Azure App Service Easy Auth with Bearer token flow
 - **Authorization**: Azure AD group-based access control
-- **Infrastructure**: Azure Bicep templates for automated deployment (`infra` folder)
+- **Infrastructure**: Azure Bicep or Terraform templates for automated deployment (`infra` folder)
 
 ## 📚 Documentation
 
 - **[DEPLOYMENT.md](DEPLOYMENT.md)** - Complete deployment guide
 - **[SECURITY.md](SECURITY.md)** - Security features and best practices
-- **[infra/README.md](infra/README.md)** - Infrastructure as Code documentation
+- **[infra/README.md](infra/README.md)** - Bicep Infrastructure as Code documentation
+- **[infra/terraform/README.md](infra/terraform/README.md)** - Terraform Infrastructure as Code documentation
 - **[.github/copilot-instructions.md](.github/copilot-instructions.md)** - Detailed technical documentation
 
 ## 🚀 Quick Start
@@ -108,9 +109,34 @@ Admin frontend will run on `http://localhost:3000`
 
 #### Using Infrastructure as Code (Recommended)
 
-This project includes Azure Bicep templates for automated infrastructure deployment:
+This project supports two IaC options:
 
-**Step 1: Deploy Infrastructure**
+##### Option 1: Terraform (Recommended)
+
+1. Navigate to the Terraform directory:
+```bash
+cd infra/terraform
+```
+
+2. Copy and configure the variables file:
+```bash
+cp environments/dev/terraform.tfvars.example terraform.tfvars
+# Edit terraform.tfvars with your Azure AD settings
+```
+
+3. Run the deployment script:
+```bash
+./deploy.sh
+```
+
+Or use the GitHub Actions workflow:
+- Go to "Actions" tab → "Deploy Infrastructure (Terraform)"
+- Click "Run workflow"
+- Enter your configuration parameters
+
+See `infra/terraform/README.md` for detailed Terraform documentation.
+
+##### Option 2: Azure Bicep
 
 1. Navigate to the infrastructure folder:
 ```bash
@@ -130,9 +156,9 @@ cp main.parameters.example.json main.parameters.json
 
 Or use the GitHub Actions workflow:
 - Go to "Actions" tab → "Deploy Infrastructure"
-- Click "Run workflow"
 - Enter your configuration parameters
-- The workflow will create all Azure resources
+
+See `infra/README.md` for detailed Bicep documentation.
 
 **Step 2: Deploy Application Code**
 
@@ -141,8 +167,6 @@ After infrastructure is deployed, use GitHub Actions workflows to deploy code:
 1. **Backend Deployment**: `.github/workflows/deploy-backend.yml`
 2. **Client Frontend Deployment**: `.github/workflows/deploy-frontend.yml`
 3. **Admin Frontend Deployment**: `.github/workflows/deploy-admin-frontend.yml`
-
-See `infra/README.md` for detailed infrastructure documentation.
 
 #### Using GitHub Actions (Without IaC)
 
