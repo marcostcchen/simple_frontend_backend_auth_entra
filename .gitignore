@@ -88,6 +88,9 @@ appsettings.json
 *.p12
 *.pfx
 
+# Infrastructure parameters (contains secrets)
+infra/main.parameters.json
+
 # Deployment scripts output
 deployment-logs/
 *.zip
