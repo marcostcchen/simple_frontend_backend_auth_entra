@@ -330,7 +330,7 @@ For production workloads, costs will vary based on:
 
 ## Support
 
-- **Documentation**: See README.md, infra/README.md, and .github/copilot-instructions.md
+- **Documentation**: See README.md, infra/terraform/README.md, and .github/copilot-instructions.md
 - **Issues**: Report issues on GitHub
 - **Security**: See SECURITY.md for security reporting
 
