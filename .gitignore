@@ -88,17 +88,6 @@ appsettings.json
 *.p12
 *.pfx
 
-# Infrastructure parameters (contains secrets)
-infra/main.parameters.json
-infra/*.parameters.dev.json
-infra/*.parameters.staging.json
-infra/*.parameters.prod.json
-
-# Generated ARM templates (from Bicep)
-infra/*.json
-!infra/*.parameters.json
-!infra/*.parameters.*.json
-
 # Terraform
 infra/terraform/**/.terraform/*
 infra/terraform/**/*.tfstate

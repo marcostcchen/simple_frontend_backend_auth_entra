@@ -6,13 +6,12 @@ This project demonstrates a full-stack application with **Microsoft Entra ID (Az
 - **Backend**: Python FastAPI with JWT token validation (`backend` folder)
 - **Authentication**: Azure App Service Easy Auth with Bearer token flow
 - **Authorization**: Azure AD group-based access control
-- **Infrastructure**: Azure Bicep or Terraform templates for automated deployment (`infra` folder)
+- **Infrastructure**: Terraform templates for automated deployment (`infra/terraform` folder)
 
 ## 📚 Documentation
 
 - **[DEPLOYMENT.md](DEPLOYMENT.md)** - Complete deployment guide
 - **[SECURITY.md](SECURITY.md)** - Security features and best practices
-- **[infra/README.md](infra/README.md)** - Bicep Infrastructure as Code documentation
 - **[infra/terraform/README.md](infra/terraform/README.md)** - Terraform Infrastructure as Code documentation
 - **[.github/copilot-instructions.md](.github/copilot-instructions.md)** - Detailed technical documentation
 
@@ -107,11 +106,9 @@ Admin frontend will run on `http://localhost:3000`
 
 ### 🌐 Azure Deployment
 
-#### Using Infrastructure as Code (Recommended)
+### 🌐 Azure Deployment
 
-This project supports two IaC options:
-
-##### Option 1: Terraform (Recommended)
+#### Using Infrastructure as Code with Terraform
 
 1. Navigate to the Terraform directory:
 ```bash
@@ -136,49 +133,13 @@ Or use the GitHub Actions workflow:
 
 See `infra/terraform/README.md` for detailed Terraform documentation.
 
-##### Option 2: Azure Bicep
-
-1. Navigate to the infrastructure folder:
-```bash
-cd infra
-```
-
-2. Copy and configure the parameters file:
-```bash
-cp main.parameters.example.json main.parameters.json
-# Edit main.parameters.json with your Azure AD settings
-```
-
-3. Run the deployment script:
-```bash
-./deploy.sh
-```
-
-Or use the GitHub Actions workflow:
-- Go to "Actions" tab → "Deploy Infrastructure"
-- Enter your configuration parameters
-
-See `infra/README.md` for detailed Bicep documentation.
-
-**Step 2: Deploy Application Code**
+**Deploy Application Code**
 
 After infrastructure is deployed, use GitHub Actions workflows to deploy code:
 
 1. **Backend Deployment**: `.github/workflows/deploy-backend.yml`
 2. **Client Frontend Deployment**: `.github/workflows/deploy-frontend.yml`
 3. **Admin Frontend Deployment**: `.github/workflows/deploy-admin-frontend.yml`
-
-#### Using GitHub Actions (Without IaC)
-
-This project also includes standalone deployment workflows:
-
-1. **Infrastructure**: `.github/workflows/deploy-infrastructure.yml`
-2. **Backend**: `.github/workflows/deploy-backend.yml`
-3. **Client Frontend**: `.github/workflows/deploy-frontend.yml`
-4. **Admin Frontend**: `.github/workflows/deploy-admin-frontend.yml`
-
-Both workflows use:
-- Manual trigger (`workflow_dispatch`)
 - OIDC authentication (no stored credentials needed)
 - Configurable parameters (app name, resource group, environment)
 
@@ -297,16 +258,26 @@ See `.github/copilot-instructions.md` for detailed setup instructions.
 simple_frontend_backend_auth_entra/
 ├── .github/
 │   ├── workflows/
-│   │   ├── deploy-infrastructure.yml    # Infrastructure deployment workflow
+│   │   ├── deploy-infrastructure-terraform.yml # Infrastructure deployment workflow
 │   │   ├── deploy-backend.yml           # Backend deployment workflow
 │   │   ├── deploy-frontend.yml          # Client frontend deployment workflow
 │   │   └── deploy-admin-frontend.yml    # Admin frontend deployment workflow
 │   └── copilot-instructions.md          # Detailed project documentation
 ├── infra/
-│   ├── main.bicep                       # Azure Bicep template
-│   ├── main.parameters.example.json     # Parameters template
-│   ├── deploy.sh                        # Deployment script
-│   └── README.md                        # Infrastructure documentation
+│   └── terraform/                       # Terraform infrastructure
+│       ├── main.tf                      # Main configuration
+│       ├── variables.tf                 # Variable definitions
+│       ├── outputs.tf                   # Output definitions
+│       ├── providers.tf                 # Provider configuration
+│       ├── deploy.sh                    # Deployment script
+│       ├── README.md                    # Terraform documentation
+│       ├── modules/                     # Reusable modules
+│       │   ├── app_service_plan/       # App Service Plan module
+│       │   ├── app_service/            # App Service module
+│       │   └── easy_auth/              # Easy Auth module
+│       └── environments/               # Environment configs
+│           └── dev/
+│               └── terraform.tfvars.example
 ├── backend/
 │   ├── main.py                          # FastAPI entry point
 │   ├── requirements.txt                 # Python dependencies
@@ -358,7 +329,7 @@ simple_frontend_backend_auth_entra/
 - ✅ Group-based authorization with Azure AD security groups
 - ✅ Easy Auth integration for authentication
 - ✅ **Multiple frontend applications using same authentication**
-- ✅ **Infrastructure as Code with Azure Bicep**
+- ✅ **Infrastructure as Code with Terraform**
 - ✅ CORS configured for cross-origin requests
 - ✅ Comprehensive error handling
 - ✅ Pydantic models for request/response validation

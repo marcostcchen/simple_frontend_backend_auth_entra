@@ -8,7 +8,7 @@ The solution consists of:
 - **Backend API** (Python/FastAPI) - JWT token validation and business logic
 - **Client Frontend** (React/Node.js) - End-user interface
 - **Admin Frontend** (React/Node.js) - Administrative interface
-- **Infrastructure** (Azure Bicep) - All Azure resources
+- **Infrastructure** (Terraform) - All Azure resources
 
 ## Prerequisites
 
