@@ -1,0 +1,116 @@
+name: Deploy Admin Frontend
+
+permissions:
+  id-token: write
+  contents: read
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'frontend-admin/**'
+  workflow_dispatch:
+    inputs:
+      app_service_name:
+        description: 'Azure App Service name for admin frontend'
+        required: true
+        default: 'admin-auth-poc-dev'
+      resource_group:
+        description: 'Azure Resource Group name'
+        required: true
+        default: 'rg-auth-poc-dev'
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'development'
+        type: choice
+        options:
+          - development
+          - staging
+          - production
+
+jobs:
+  deploy-admin-frontend:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'development' }}
+    env:
+      APP_SERVICE_NAME: ${{ github.event.inputs.app_service_name || 'admin-auth-poc-dev' }}
+      RESOURCE_GROUP: ${{ github.event.inputs.resource_group || 'rg-auth-poc-dev' }}
+      ENVIRONMENT: ${{ github.event.inputs.environment || 'development' }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: './frontend-admin/package-lock.json'
+
+      - name: Install dependencies
+        working-directory: ./frontend-admin
+        run: npm ci
+
+      - name: Build React application
+        working-directory: ./frontend-admin
+        run: npm run build
+
+      - name: Prepare deployment package
+        working-directory: ./frontend-admin
+        run: |
+          # Create deployment folder
+          mkdir -p deploy-package
+          cp -r build deploy-package/
+          cp server.js deploy-package/
+          
+          # Create production package.json
+          cat > deploy-package/package.json << 'EOF'
+          {
+            "name": "admin-frontend",
+            "version": "1.0.0",
+            "description": "Admin Frontend React Application",
+            "main": "server.js",
+            "scripts": {
+              "start": "node server.js"
+            },
+            "dependencies": {
+              "express": "^4.18.2",
+              "express-rate-limit": "^7.1.5"
+            },
+            "engines": {
+              "node": ">=20.0.0"
+            }
+          }
+          EOF
+          
+          # Install production dependencies
+          cd deploy-package
+          npm install --production
+
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.APP_SERVICE_NAME }}
+          package: ./frontend-admin/deploy-package
+          slot-name: production
+          clean: true
+
+      - name: Display deployment info
+        run: |
+          echo "✅ Admin Frontend deployment completed successfully!"
+          echo "App Service: ${{ env.APP_SERVICE_NAME }}"
+          echo "Resource Group: ${{ env.RESOURCE_GROUP }}"
+          echo "Environment: ${{ env.ENVIRONMENT }}"
+          echo ""
+          echo "Access the admin portal at:"
+          echo "https://${{ env.APP_SERVICE_NAME }}.azurewebsites.net"

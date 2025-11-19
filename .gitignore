@@ -88,6 +88,15 @@ appsettings.json
 *.p12
 *.pfx
 
+# Terraform
+infra/terraform/**/.terraform/*
+infra/terraform/**/*.tfstate
+infra/terraform/**/*.tfstate.*
+infra/terraform/**/*.tfvars
+infra/terraform/**/*.tfvars.json
+infra/terraform/**/crash.log
+infra/terraform/**/*.tfplan
+
 # Deployment scripts output
 deployment-logs/
 *.zip

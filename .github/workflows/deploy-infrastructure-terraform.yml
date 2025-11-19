@@ -1,0 +1,138 @@
+name: Deploy Infrastructure (Terraform)
+
+permissions:
+  id-token: write
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      resource_group:
+        description: 'Azure Resource Group name'
+        required: true
+        default: 'rg-auth-poc-dev'
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
+      tenant_id:
+        description: 'Azure AD Tenant ID'
+        required: true
+      app_registration_client_id:
+        description: 'App Registration Client ID'
+        required: true
+      authorized_group_id:
+        description: 'Authorized Group ID'
+        required: true
+      location:
+        description: 'Azure region'
+        required: false
+        default: 'eastus'
+
+jobs:
+  deploy-terraform:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    defaults:
+      run:
+        working-directory: ./infra/terraform
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.6.0
+
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Create Resource Group
+        run: |
+          az group create \
+            --name ${{ github.event.inputs.resource_group }} \
+            --location ${{ github.event.inputs.location }} \
+            --output table
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+        continue-on-error: true
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Create Terraform Variables File
+        run: |
+          cat > terraform.tfvars << EOF
+          environment                   = "${{ github.event.inputs.environment }}"
+          location                      = "${{ github.event.inputs.location }}"
+          resource_group_name           = "${{ github.event.inputs.resource_group }}"
+          tenant_id                     = "${{ github.event.inputs.tenant_id }}"
+          app_registration_client_id    = "${{ github.event.inputs.app_registration_client_id }}"
+          app_registration_client_secret = "${{ secrets.APP_REGISTRATION_CLIENT_SECRET }}"
+          authorized_group_id           = "${{ github.event.inputs.authorized_group_id }}"
+          project_name                  = "auth-poc"
+          
+          tags = {
+            Environment = "${{ github.event.inputs.environment }}"
+            ManagedBy   = "GitHub Actions"
+          }
+          EOF
+
+      - name: Terraform Plan
+        id: plan
+        run: terraform plan -var-file="terraform.tfvars" -out=tfplan
+
+      - name: Terraform Apply
+        run: terraform apply -auto-approve tfplan
+
+      - name: Get Terraform Outputs
+        id: outputs
+        run: |
+          echo "backend_app_name=$(terraform output -raw backend_app_name)" >> $GITHUB_OUTPUT
+          echo "client_app_name=$(terraform output -raw client_frontend_app_name)" >> $GITHUB_OUTPUT
+          echo "admin_app_name=$(terraform output -raw admin_frontend_app_name)" >> $GITHUB_OUTPUT
+          echo "backend_url=$(terraform output -raw backend_url)" >> $GITHUB_OUTPUT
+          echo "client_url=$(terraform output -raw client_frontend_url)" >> $GITHUB_OUTPUT
+          echo "admin_url=$(terraform output -raw admin_frontend_url)" >> $GITHUB_OUTPUT
+
+      - name: Display Deployment Summary
+        run: |
+          echo "✅ Infrastructure deployment completed successfully!"
+          echo ""
+          echo "=== Deployment Details ==="
+          echo "Resource Group: ${{ github.event.inputs.resource_group }}"
+          echo "Environment: ${{ github.event.inputs.environment }}"
+          echo "Location: ${{ github.event.inputs.location }}"
+          echo ""
+          echo "=== App Services Created ==="
+          echo "Backend API: ${{ steps.outputs.outputs.backend_app_name }}"
+          echo "Client Frontend: ${{ steps.outputs.outputs.client_app_name }}"
+          echo "Admin Frontend: ${{ steps.outputs.outputs.admin_app_name }}"
+          echo ""
+          echo "=== Application URLs ==="
+          echo "Backend: ${{ steps.outputs.outputs.backend_url }}"
+          echo "Client: ${{ steps.outputs.outputs.client_url }}"
+          echo "Admin: ${{ steps.outputs.outputs.admin_url }}"
+          echo ""
+          echo "=== Next Steps ==="
+          echo "1. Update Azure AD App Registration redirect URIs:"
+          terraform output redirect_uris
+          echo ""
+          echo "2. Deploy application code using the deployment workflows"
+          echo ""
+          echo "3. Test authentication on both frontends"

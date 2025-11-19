@@ -1,0 +1,13 @@
+environment                   = "dev"
+location                      = "eastus"
+resource_group_name           = "rg-auth-poc-dev"
+tenant_id                     = "YOUR_TENANT_ID_HERE"
+app_registration_client_id    = "YOUR_APP_REGISTRATION_CLIENT_ID_HERE"
+app_registration_client_secret = "YOUR_APP_REGISTRATION_CLIENT_SECRET_HERE"
+authorized_group_id           = "YOUR_AUTHORIZED_GROUP_ID_HERE"
+project_name                  = "auth-poc"
+
+tags = {
+  Environment = "dev"
+  CostCenter  = "Engineering"
+}
