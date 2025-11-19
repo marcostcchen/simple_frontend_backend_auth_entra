@@ -61,6 +61,10 @@ az group create \
 
 ### Step 2: Configure Parameters
 
+Choose one of these options:
+
+**Option A: Simple parameters (for testing)**
+
 1. Copy the example parameters file:
    ```bash
    cp main.parameters.example.json main.parameters.json
@@ -74,7 +78,17 @@ az group create \
    - `environment`: Environment name (dev, staging, prod)
    - `location`: Azure region (default: eastus)
 
-**Important**: Add `main.parameters.json` to `.gitignore` to avoid committing secrets!
+**Important**: This file is git-ignored to avoid committing secrets!
+
+**Option B: Key Vault parameters (for production)**
+
+1. Copy the Key Vault template:
+   ```bash
+   cp main.parameters.keyvault.json main.parameters.json
+   ```
+
+2. Update the Key Vault reference with your values
+3. Store the client secret in Azure Key Vault
 
 ### Step 3: Deploy Infrastructure
 
