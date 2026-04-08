@@ -4,6 +4,6 @@ pydantic==2.10.2
 pydantic-settings==2.4.0
 pyjwt[crypto]==2.8.0
 requests==2.32.4
-cryptography==46.0.3
+cryptography==46.0.7
 python-dotenv==1.0.0
 
